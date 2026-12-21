@@ -9,10 +9,32 @@ const make=(x,y)=>Object.assign(document.createElement('canvas'),{width:x,height
 const url=b=>URL.createObjectURL(b)
 const save=(u,name)=>{let a=document.createElement('a');a.href=u;a.download=name;a.click()}
 
+let dismiss,lastPaint=0
+function progress(action,done=0,total=0){
+ clearTimeout(dismiss)
+ const known=total>0&&done<=total, meter=$('meter')
+ $('progress').hidden=false
+ $('phase').textContent=action+(known?' '+done+' of '+total+' frames':done?' '+done+' frames':'…')
+ $('percent').textContent=known?Math.floor(100*done/total)+'%':''
+ if(known){meter.max=total;meter.value=done}
+ else meter.removeAttribute('value')
+}
+async function update(action,done,total){
+ progress(action,done,total)
+ // Give the browser time to paint even when processing cached frames.
+ if(performance.now()-lastPaint>70){
+  await new Promise(resolve=>setTimeout(resolve,0))
+  lastPaint=performance.now()
+ }
+}
+function complete(action,total){
+ progress(action,total,total)
+ dismiss=setTimeout(()=>{$('progress').hidden=true},1700)
+}
 async function run(fn){
  if(busy)return
- busy=true; $('hero').inert=$('work').inert=true;msg('')
- try{await fn()}catch(e){msg(e.message||String(e))}
+ clearTimeout(dismiss);$('progress').hidden=true;busy=true; $('hero').inert=$('work').inert=true;msg('')
+ try{await fn()}catch(e){$('progress').hidden=true;msg(e.message||String(e));$('msg').scrollIntoView({block:'nearest'})}
  finally{busy=false;$('hero').inert=$('work').inert=false}
 }
 function invalidate(){
@@ -48,8 +70,8 @@ async function load(file,moon=false){
  marks.clear();focus=[.5,.5];$('align').value='auto';$('projection').value='dark';hint()
  $('work').hidden=true;$('hero').hidden=false
  frames.forEach(f=>URL.revokeObjectURL(f.src));frames=[];chosen.clear();invalidate();at=1
- msg('Reading frames…')
- let input,bytes=0
+ progress('Reading video')
+ let input,bytes=0,total=file?0:25
  async function append(c,time){
   if(!frames.length){w=c.width;h=c.height}
   if(w!==c.width||h!==c.height)throw Error('Frame dimensions changed. Use a constant-resolution clip.')
@@ -68,7 +90,7 @@ async function load(file,moon=false){
   tg.fillStyle='black';tg.fillRect(0,0,140,140)
   tg.drawImage(c,x-s/2,y-s/2,s,s,0,0,140,140)
   frames.push({src:url(blob),thumb:thumb.toDataURL('image/jpeg',.87),time})
-  msg('Extracted '+frames.length+' frames…')
+  await update('Extracting',frames.length,total)
  }
  if(!file){
   for(let i=0;i<25;i++){
@@ -93,6 +115,10 @@ async function load(file,moon=false){
    input=new Input({source:new BlobSource(file),formats:ALL_FORMATS})
    let track=await input.getPrimaryVideoTrack()
    if(!track||!(await track.canDecode()))throw Error('Cannot decode this clip. Try an H.264 MP4 in current Chrome or Edge.')
+   progress('Counting video frames')
+   // Most video tracks have one coded packet per displayed frame.
+   try{total=(await track.computePacketStats()).packetCount}catch{total=0}
+   progress('Extracting',0,total)
    for await(let v of new CanvasSink(track,{poolSize:2}).canvases())await append(v.canvas,v.timestamp)
   }finally{input?.dispose()}
  }
@@ -100,7 +126,7 @@ async function load(file,moon=false){
  $('hero').hidden=true;$('work').hidden=false;$('zoom').value=1;$('zoom').onchange()
  $('nums').value='';$('name').textContent=file?.name||(moon?'Moon':'Sun')+' · simulated drifting transit'
  $('meta').textContent=w+' × '+h+' px  ·  '+frames.length+' frames  ·  '+'Browser'
- $('range').max=$('num').max=frames.length;refresh()
+ $('range').max=$('num').max=frames.length;refresh();complete('Extracted',frames.length)
 }
 $('open').onclick=$('replace').onclick=()=>$('file').click()
 $('file').onchange=e=>{let f=e.target.files[0];e.target.value='';if(f)run(()=>load(f))}
@@ -177,8 +203,8 @@ $('stack').onclick=()=>run(async()=>{
   if(missing){show(missing);throw Error('Tap the landmark on frame '+missing+' before stacking.')}
  }
  let c=make(w,h),g=c.getContext('2d',{willReadFrequently:true}),best,ref,max=0
+ progress('Stacking',0,ids.length)
  for(let i of ids){
-  msg('Processing frame '+i+'…')
   let im=await createImageBitmap(await get(i));g.drawImage(im,0,0);im.close()
   let frame=g.getImageData(0,0,w,h),d=[0,0]
   if(method==='auto'){
@@ -191,23 +217,29 @@ $('stack').onclick=()=>run(async()=>{
   offsets.set(i,d);max=Math.max(max,Math.hypot(...d))
   if(!best)best=frame
   else project(best,frame,...d,light)
+  await update('Stacking',offsets.size,ids.length)
  }
+ progress('Encoding composite')
  g.putImageData(best,0,0);output=url(await png(c));composite=true
  $('view').src=output;$('label').textContent='COMPOSITE · '+chosen.size+' FRAMES';$('png').disabled=false;msg('')
  $('report').textContent=method==='off'?'Original positions retained.':'Aligned to frame '+first+' · largest shift '+max.toFixed(1)+' px'
  $('details').hidden=method==='off'
  $('shifts').textContent='Frame     X     Y (px)\n'+ids.map(i=>String(i).padEnd(6)+offsets.get(i).map(v=>String(v).padStart(6)).join('')).join('\n')
- position()
+ position();complete('Stacked',ids.length)
 })
 $('png').onclick=()=>save(output,'Transit.png')
 $('tif').onclick=()=>save('Selected.tif','Selected.tif')
 $('zip').onclick=()=>run(async()=>{
+ let packed=0;progress('Packing',0,chosen.size)
  let files={},csv='frame_1_based,index_0_based,time_seconds,applied_x_px,applied_y_px\n'
  for(let i of sorted()){
   files['frame-'+String(i).padStart(6,'0')+'.png']=new Uint8Array(await (await get(i)).arrayBuffer())
+  await update('Packing',++packed,chosen.size)
   csv+=i+','+(i-1)+','+(frames[i-1].time??'')+','+(output?offsets.get(i).join(','):',')+'\n'
  }
+ progress('Creating ZIP')
+ await new Promise(resolve=>setTimeout(resolve,20))
  files['Selection.csv']=strToU8(csv)
  let link=url(new Blob([zipSync(files,{level:0})],{type:'application/zip'}))
- save(link,'Transit-frames.zip');setTimeout(()=>URL.revokeObjectURL(link),60000)
+ save(link,'Transit-frames.zip');complete('Packed',chosen.size);setTimeout(()=>URL.revokeObjectURL(link),60000)
 })
