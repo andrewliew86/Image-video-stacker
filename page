@@ -17,6 +17,7 @@ small,p,footer{color:#aab5c2}small,footer{font-size:13px}b{color:var(--orange);f
 #tip,#report{display:block;margin:8px 0;line-height:1.4}#report{color:#76dfc7}aside select{display:block;width:100%;margin:5px 0 10px;font-size:14px}#hint{font-size:13px;margin:6px 0 15px}#shifts{max-height:130px;overflow:auto}summary{cursor:pointer}#chips .located{color:#75f1d8}#grid{align-items:start}#view{position:absolute;inset:0}#art svg{max-width:100%}
 #progress{pointer-events:none;position:fixed;z-index:10;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(460px,94vw);border:1px solid #55504a;border-radius:15px;background:#171e27;box-shadow:0 10px 34px #0009;padding:16px 19px;font-size:14px;font-variant-numeric:tabular-nums}
 #progress .row{flex-wrap:nowrap}#percent{color:var(--orange);font-weight:700}#meter{display:block;width:100%;height:8px;margin-top:12px;accent-color:var(--orange);border-radius:8px;overflow:hidden;background:#384350;border:none}#meter::-webkit-progress-bar{background:#384350}#meter::-webkit-progress-value{background:var(--orange)}#meter::-moz-progress-bar{background:var(--orange)}#meter:indeterminate{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.42}}
+#movie{padding-top:2px}#speed{width:100%;accent-color:var(--orange);padding:0;margin:12px 0 0}#timing,#movieNote{display:block;margin:9px 0}#fps{font-variant-numeric:tabular-nums;color:var(--orange)}#clip{width:100%;max-height:42vh;border-radius:10px;background:black;display:block;margin-top:12px}#download{display:block;text-align:center;border-radius:9px;padding:11px;background:#a6e5d2;color:#122e27;text-decoration:none;font-weight:650;margin:10px 0}#movie label{cursor:pointer}#stabilize{accent-color:var(--orange);vertical-align:middle;width:16px;height:16px;margin:0 6px 0 0}#movie .row{gap:2px}
 </style></head>
 <body><main>
 <header><strong><i></i>Transit Studio</strong><small id="mode">● &nbsp; In-browser processing</small></header>
@@ -45,6 +46,18 @@ small,p,footer{color:#aab5c2}small,footer{font-size:13px}b{color:var(--orange);f
 <details id="details" hidden><summary>Frame shifts</summary><pre id="shifts"></pre></details>
 <button class="primary" id="stack">Stack selected frames</button>
 <button id="png" disabled>Save composite PNG</button><button id="zip">Save original picks (.zip)</button><button id="tif" hidden>Save ImageJ TIFF stack</button>
-</aside></div></section>
+<hr>
+<section id="movie"><b>VIDEO EXPORT</b>
+<p>Play your selected frames in capture order. Each frame stays on screen for the same amount of time.</p>
+<div class="row"><label for="speed">Playback speed</label><strong id="fps"></strong></div>
+<input type="range" min="0" max="16" value="2" id="speed">
+<div class="row"><small>Slower</small><small>Faster</small></div>
+<small id="timing"></small>
+<label><input type="checkbox" id="stabilize">Apply drift correction</label>
+<small id="movieNote">Uses the alignment mode above. The video is silent.</small>
+<button class="primary" id="encode" disabled>Create video</button>
+<div id="player" hidden><video id="clip" playsinline muted loop controls aria-label="Looping export preview"></video>
+<a id="download" download>Download video</a><small>Preview loops. The saved video plays through once.</small></div>
+</section></aside></div></section>
 <footer><span>Transit Studio &nbsp; / &nbsp; Andrew Liew</span><span>Original dimensions · Drift correction</span></footer>
 </main><script src="app.js"></script></body></html>

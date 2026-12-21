@@ -22,6 +22,14 @@ Use minimum intensity for dark silhouettes, including most ISS transits. Use max
 
 The browser limits extraction to 3,000 frames or 350 MB of PNGs. Mobile devices may need shorter clips.
 
+## Video export
+
+Select at least two frames, adjust playback speed (0.5 to 60 fps), then choose **Create video**. Watch the looping preview and use the save link to download one pass. The speed control shows the hold time for each frame and the total duration. At 2 fps, four picks play for two seconds. Changing speed clears the old preview, so choose Create video again.
+
+Frames play in capture order with equal durations, regardless of gaps between picks. The silent file contains only your chosen frames. Enable **Apply drift correction** to use the Auto or Manual settings without making a composite first. Translated frames have black padding where no source pixels exist.
+
+The browser uses WebCodecs to encode H.264 MP4 when supported, with WebM as a fallback. Odd image dimensions are padded to even dimensions. Encoding support varies by browser and resolution.
+
 ## Build
 
 The published index.html includes all dependencies. To rebuild with Node.js and Bash, run

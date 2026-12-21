@@ -1,5 +1,5 @@
 import {outline,shift,project} from './align.js'
-import {Input,BlobSource,ALL_FORMATS,CanvasSink} from 'mediabunny';
+import {Input,BlobSource,ALL_FORMATS,CanvasSink,CanvasSource,Output,BufferTarget,Mp4OutputFormat,WebMOutputFormat,getFirstEncodableVideoCodec,QUALITY_HIGH} from 'mediabunny';
 import {zipSync,strToU8} from 'fflate';
 const $=id=>document.getElementById(id)
 let frames=[],chosen=new Set(),at=1,w,h,output,busy=false
@@ -38,6 +38,7 @@ async function run(fn){
  finally{busy=false;$('hero').inert=$('work').inert=false}
 }
 function invalidate(){
+ resetMovie()
  if(output)URL.revokeObjectURL(output)
  $('report').textContent='';$('details').hidden=true;offsets.clear();output=null;$('png').disabled=true;$('tif').hidden=true
 }
@@ -147,7 +148,7 @@ $('add').onclick=()=>{
  ids.forEach(i=>chosen.add(i));at=ids[0];$('nums').value='';refresh()
 }
 document.onkeydown=e=>{
- if(busy||$('work').hidden)return
+ if(busy||$('work').hidden||e.target.closest('#movie'))return
  if(e.target===$('nums')&&e.key==='Enter')$('add').click()
  if(e.target.matches('input,select'))return
  if(['ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault();$(e.key===' '?'pick':e.key==='ArrowLeft'?'prev':'next').click()}
@@ -198,22 +199,12 @@ $('align').onchange=$('projection').onchange=()=>{hint();refresh()}
 $('stack').onclick=()=>run(async()=>{
  invalidate();show(at)
  const method=$('align').value,light=$('projection').value==='light',ids=sorted(),first=ids[0]
- if(method==='manual'){
-  let missing=ids.find(i=>!marks.has(i))
-  if(missing){show(missing);throw Error('Tap the landmark on frame '+missing+' before stacking.')}
- }
- let c=make(w,h),g=c.getContext('2d',{willReadFrequently:true}),best,ref,max=0
+ const locate=registration(method,ids)
+ let c=make(w,h),g=c.getContext('2d',{willReadFrequently:true}),best,max=0
  progress('Stacking',0,ids.length)
  for(let i of ids){
   let im=await createImageBitmap(await get(i));g.drawImage(im,0,0);im.close()
-  let frame=g.getImageData(0,0,w,h),d=[0,0]
-  if(method==='auto'){
-   let cur=outline(frame,i)
-   if(!best)ref=cur
-   else d=shift(ref,cur,i)
-  }else if(method==='manual'){
-   d=marks.get(first).map((val,k)=>Math.round(val-marks.get(i)[k]))
-  }
+  let frame=g.getImageData(0,0,w,h),d=locate(frame,i)
   offsets.set(i,d);max=Math.max(max,Math.hypot(...d))
   if(!best)best=frame
   else project(best,frame,...d,light)
@@ -242,4 +233,94 @@ $('zip').onclick=()=>run(async()=>{
  files['Selection.csv']=strToU8(csv)
  let link=url(new Blob([zipSync(files,{level:0})],{type:'application/zip'}))
  save(link,'Transit-frames.zip');complete('Packed',chosen.size);setTimeout(()=>URL.revokeObjectURL(link),60000)
+})
+
+function registration(method,ids){
+ const first=ids[0]
+ let ref
+ if(method==='manual'){
+  let missing=ids.find(i=>!marks.has(i))
+  if(missing){show(missing);throw Error('Tap the landmark on frame '+missing+' before continuing.')}
+ }
+
+ return (frame,i)=>{
+  let d=[0,0]
+  if(method==='auto'){
+   let cur=outline(frame,i)
+   if(i===first)ref=cur
+   else d=shift(ref,cur,i)
+  }else if(method==='manual'){
+   d=marks.get(first).map((val,k)=>Math.round(val-marks.get(i)[k]))
+  }
+
+  return d
+ }
+}
+
+const rates=[0.5,1,2,3,4,5,6,8,10,12,15,20,24,25,30,50,60]
+const speed=()=>rates[+$('speed').value]
+let movieURL
+function resetMovie(){
+ const rate=speed(),count=chosen.size
+ $('fps').textContent=rate+' fps'
+ $('speed').setAttribute('aria-valuetext',rate+' frames per second')
+ $('timing').textContent=(rate<=1?(1/rate)+' s':+(1000/rate).toFixed(1)+' ms')+' per frame · '+count+' selected · '+(count/rate).toFixed(2)+' s total'
+ $('encode').disabled=count<2
+ $('stabilize').disabled=$('align').value==='off'
+ if($('stabilize').disabled)$('stabilize').checked=false
+ $('player').hidden=true
+ if(movieURL){
+  $('clip').pause();$('clip').removeAttribute('src');$('clip').load()
+  $('download').removeAttribute('href')
+  URL.revokeObjectURL(movieURL);movieURL=null
+ }
+}
+$('speed').oninput=$('stabilize').onchange=resetMovie
+$('encode').onclick=()=>run(async()=>{
+ resetMovie()
+ const rate=speed(),ids=sorted(),method=$('stabilize').checked?$('align').value:'off'
+ const locate=registration(method,ids)
+ progress('Preparing video')
+ // H.264 requires even dimensions. Pad odd edges without resizing the image.
+ const c=make(w+w%2,h+h%2),g=c.getContext('2d',{willReadFrequently:method==='auto'})
+ const quality=QUALITY_HIGH
+ const codec=await getFirstEncodableVideoCodec(['avc','vp9','vp8'],{width:c.width,height:c.height,quality,frameRate:rate})
+ if(!codec)throw Error('No supported video encoder for this resolution. Try the latest Chrome or Edge on desktop.')
+ const mp4=codec==='avc',ext=mp4?'mp4':'webm'
+ const target=new BufferTarget(),out=new Output({format:mp4?new Mp4OutputFormat():new WebMOutputFormat(),target})
+ const source=new CanvasSource(c,{codec,bitrate:quality})
+ out.addVideoTrack(source)
+ await out.start()
+ try{
+  for(let j=0;j<ids.length;j++){
+   const i=ids[j],im=await createImageBitmap(await get(i))
+   try{
+    g.fillStyle='black';g.fillRect(0,0,c.width,c.height)
+    let dx=0,dy=0
+    if(method==='auto'){
+     g.drawImage(im,0,0)
+     ;[dx,dy]=locate(g.getImageData(0,0,w,h),i)
+    }else if(method==='manual'){
+     ;[dx,dy]=locate(null,i)
+    }
+    if(method!=='auto'||dx||dy){
+     g.fillRect(0,0,c.width,c.height)
+     g.drawImage(im,dx,dy)
+    }
+    await source.add(j/rate,1/rate)
+   }finally{im.close()}
+   await update('Encoding',j+1,ids.length)
+  }
+  progress('Finishing video')
+  await out.finalize()
+ }catch(e){try{await out.cancel()}catch{}throw e}
+ movieURL=url(new Blob([target.buffer],{type:'video/'+ext}))
+ $('clip').src=movieURL
+ $('download').href=movieURL
+ $('download').download='Transit-'+rate+'fps.'+ext
+ $('download').textContent='Save '+ext.toUpperCase()+' · '+(ids.length/rate).toFixed(2)+' s'
+ $('player').hidden=false
+ $('clip').play().catch(()=>{})
+ $('player').scrollIntoView({block:'nearest'})
+ complete('Encoded',ids.length)
 })
