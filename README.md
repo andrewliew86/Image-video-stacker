@@ -1,23 +1,34 @@
 # Transit Studio
 
-[Open the app](https://andrewliew86.github.io/Image-video-stacker/index.html)
+[Open Transit Studio](https://andrewliew86.github.io/Image-video-stacker/)
 
-Review a short solar transit video and combine selected silhouettes at the original resolution. Try the simulated satellite demo or choose an H.264 MP4 in a WebCodecs-capable browser such as Chrome or Edge. Video processing stays on your device.
+Combine frames of birds, aircraft, the ISS or other objects crossing the Sun or Moon. Try the simulated Sun and Moon demos with intentional drift, or choose a short H.264 MP4 in a browser with WebCodecs support. Video processing stays on your device.
 
-- Use the slider or arrow keys to move through frames. Press Space or Keep to select the current frame. Frame numbering starts at 1.
-- Add individual numbers or ranges with the selection box. Zoom changes the preview only.
-- Stack two or more frames using the minimum value of each RGB channel across the selection. This implements the same operation as ImageJ’s Min Intensity projection in JavaScript.
-- Export the composite PNG or download selected PNGs and a CSV together.
+1. Step with the arrow keys or slider. Press Space or Keep to select frames, or add numbers and ranges such as 3,9,15-18. Frame numbering starts at 1.
+2. Select drift correction and the appearance of the transiting object.
+3. Stack at least two frames. Tap to focus the preview zoom. Save the full-size composite PNG. The ZIP contains original selected PNGs and a CSV with frame numbers, timestamps and, after stacking, applied translations.
 
-Use short, steady clips. There is no automatic alignment. The browser version limits extraction to 3,000 frames or 350 MB of decoded PNGs, and mobile devices may need shorter clips.
+## Drift correction
+
+**Auto** matches the visible bright outline to the earliest selected frame. It detects the largest connected bright region and estimates whole-pixel translations from median differences between outline samples. It does not assume a full circle or centre the target. Keep the illuminated region fully visible against a darker sky. Review the reported frame shifts and inspect the result for double edges.
+
+**Manual** works when the outline is clipped or ambiguous. Tap the same fixed crater, sunspot or other surface feature in every selected frame. Each tap also selects the frame. A green ring marks your point. Tap again to correct it. Use Fit to find a feature that has moved outside the zoomed preview. Avoid using the moving object as the landmark.
+
+**Off** leaves every frame in place and is useful for steady clips or comparison. Neither alignment mode corrects field rotation, scale changes, atmospheric distortion or exposure changes. Areas beyond an individual frame are ignored in the projection. Overlays such as timestamps can shift along with the image.
+
+## Projection
+
+Use minimum intensity for dark silhouettes, including most ISS transits. Use maximum intensity for bright objects. These operations take the lowest or highest value in each RGB channel, like ImageJ Z Projection. The web app uses JavaScript. Preview zoom and thumbnail crops do not change the export dimensions.
+
+The browser limits extraction to 3,000 frames or 350 MB of PNGs. Mobile devices may need shorter clips.
 
 ## Build
 
-The published index.html includes all dependencies. To rebuild in this directory with Node.js and Bash, run
+The published index.html includes all dependencies. To rebuild with Node.js and Bash, run
 
 ```sh
 npm install --no-save mediabunny@1.66.8 fflate@0.8.4 esbuild@0.28.2
 bash build.sh
 ```
 
-The HTML template is in page and the source logic is in app.js. [Mediabunny](https://github.com/Vanilagy/mediabunny) uses MPL 2.0. [fflate](https://github.com/101arrowz/fflate) uses MIT.
+The template is in page, browser logic in app.js and registration in align.js. [Mediabunny](https://github.com/Vanilagy/mediabunny) uses MPL 2.0. [fflate](https://github.com/101arrowz/fflate) uses MIT.
