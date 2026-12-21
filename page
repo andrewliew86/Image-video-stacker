@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transit Studio · Solar frame stacker</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1015;color:#f5f3ec;margin:0;font:15px/1.5 system-ui,sans-serif;--orange:#ffab63;--line:#303740;color-scheme:dark}
+main{max-width:1190px;margin:auto;padding:0 4% 40px}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid var(--line);margin-bottom:26px}strong{font-size:19px;letter-spacing:-.6px}i{display:inline-block;background:var(--orange);width:21px;height:21px;border-radius:50%;vertical-align:-4px;margin-right:10px;box-shadow:inset -6px -4px #d14b24}
+small,p,footer{color:#aab5c2}small,footer{font-size:13px}b{color:var(--orange);font:600 12px monospace;letter-spacing:1.7px}h1{font-size:clamp(34px,4.6vw,62px);line-height:1.04;letter-spacing:-.055em;margin:20px 0}p{max-width:44ch}button,input,select{font:inherit;border:1px solid #414954;background:#202731;border-radius:9px;padding:10px 15px;color:inherit;cursor:pointer}button:hover,button.on{border-color:var(--orange);color:var(--orange)}button:disabled{opacity:.4;cursor:default}.primary,.primary:hover{background:var(--orange);color:#231406;font-weight:650;border-color:transparent}
+#hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3%;padding:5% 0 7%}#hero .row{justify-content:start;margin:28px 0 13px}
+#art{position:relative;text-align:center;background:radial-gradient(ellipse,#ff62241c,transparent 70%)}svg{width:100%;display:block}#art small{font:11px monospace;letter-spacing:2px}footer{padding-top:18px;border-top:1px solid var(--line)}[hidden]{display:none!important}
+#grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:18px;margin:14px 0}
+.panel{background:#131920;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+#stage{height:clamp(260px,44vh,530px);background:black;overflow:hidden;border-radius:9px;display:grid;place-items:center;margin:12px 0}
+#view{width:100%;height:100%;object-fit:contain;min-height:0;min-width:0}
+#range{width:100%;padding:0;accent-color:var(--orange);margin:14px 0}#tray{display:flex;gap:6px;overflow:auto;padding:10px 0}#tray button{min-width:79px;padding:4px;font:12px monospace}#tray img{width:70px;height:70px;object-fit:cover;margin-bottom:4px;display:block;border-radius:5px}#tray .picked,#chips button{background:#412c1e;color:#ffc48c}#tray .on{outline:1px solid var(--orange)}#chips{display:flex;gap:5px;flex-wrap:wrap;max-height:130px;overflow:auto;margin:12px 0}#chips button{padding:4px 8px}aside button{width:100%;margin-top:9px}#nums{width:100%;cursor:text}#chips button,#clear{width:auto;margin:0}#clear{padding:5px 9px}hr{border:none;border-top:1px solid var(--line);margin:17px 0}#msg{color:var(--orange);overflow-wrap:anywhere}#name{overflow-wrap:anywhere}#position{font:13px monospace}#num{width:82px;padding:7px}
+@media(max-width:730px){#hero,#grid{grid-template-columns:100%}#hero{padding-bottom:40px}#art{max-width:350px;margin:auto}header{margin-bottom:12px;padding:15px 0}button,select{padding:9px 11px}#stage{height:36vh}.panel{padding:11px}#grid{gap:10px}#art svg{max-height:30vh}}
+</style></head>
+<body><main>
+<header><strong><i></i>Transit Studio</strong><small id="mode">● &nbsp; In-browser processing</small></header>
+<input hidden id="file" type="file" accept="video/*,.mov,.mp4">
+<div id="msg" role="status"></div>
+<section id="hero"><div><b>SOLAR PHOTOGRAPHY</b><h1>One flight.<br>Every wingbeat.</h1><p>Step through a solar transit, pick the frames you want and combine them into one full-resolution photograph.</p>
+<div class="row"><button class="primary" id="open">Open video ↗</button><button id="demo">Try a demo</button></div>
+<small>Drop a short MP4 here. Your video stays on this device.</small></div>
+<div id="art"><svg viewBox="0 0 440 365" aria-label="Illustrated solar transit"><defs><radialGradient id="sun"><stop stop-color="#ffc361"/><stop offset=".72" stop-color="#ff8c37"/><stop offset="1" stop-color="#e24916"/></radialGradient><path id="bird" d="M-23 -7 Q-10 -8 -2 -1 L4 -3 Q15 -11 24 -6 Q12 -5 5 3 L0 5 -5 3 Q-12 -5 -23 -7" fill="#211914"/></defs><g fill="none" stroke="#5a4435"><circle cx="220" cy="182" r="175" stroke-dasharray="1 7"/><circle cx="220" cy="182" r="156"/></g><circle cx="220" cy="182" r="138" fill="url(#sun)"/><path d="M25 264L415 100" stroke="#ffdda9" opacity=".45" stroke-dasharray="3 6"/><use href="#bird" transform="translate(120 224) rotate(-15)"/><use href="#bird" transform="translate(188 195) rotate(-20) scale(.87 1.9)"/><use href="#bird" transform="translate(253 168) rotate(-14) scale(1 -1.3)"/><use href="#bird" transform="translate(318 141) rotate(-22)"/></svg><small>MINIMUM INTENSITY · ILLUSTRATION</small></div></section>
+<section id="work" hidden><div class="row"><div><strong id="name"></strong><br><small id="meta"></small></div><button id="replace">New video</button></div>
+<div id="grid"><div class="panel"><div class="row"><b id="label">FRAME PREVIEW</b><select id="zoom" aria-label="Preview zoom"><option value="1">Fit</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></div>
+<div id="stage"><img id="view" alt="Current frame"></div>
+<div class="row"><div><button id="prev" aria-label="Previous frame">←</button> <input type="number" min="1" id="num" aria-label="Go to frame"> <button id="next" aria-label="Next frame">→</button></div><span id="position"></span><button id="pick" class="primary">+ Keep</button></div>
+<input type="range" min="1" id="range" aria-label="Browse frames"><div id="tray"></div>
+<small>Arrow keys to step · Space to keep or remove · Zoom affects preview only</small></div>
+<aside class="panel"><div class="row"><strong id="count">0 selected</strong><button id="clear">Clear</button></div><div id="chips"></div>
+<label for="nums">Add frame numbers</label><input id="nums" placeholder="e.g. 3, 6, 9–12"><button id="add">Add to selection</button>
+<hr><b>MINIMUM INTENSITY</b><p>Keep the darkest value in each colour channel. Use a steady clip with a bright background.</p>
+<button class="primary" id="stack">Stack selected frames</button>
+<button id="png" disabled>Save composite PNG</button><button id="zip">Save selected PNGs (.zip)</button><button id="tif" hidden>Save ImageJ TIFF stack</button>
+</aside></div></section>
+<footer><span>Transit Studio &nbsp; / &nbsp; Andrew Liew</span><span>Original dimensions · No automatic alignment</span></footer>
+</main><script src="app.js"></script></body></html>
