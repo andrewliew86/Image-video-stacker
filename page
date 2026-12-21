@@ -33,7 +33,7 @@ small,p,footer{color:#aab5c2}small,footer{font-size:13px}b{color:var(--orange);f
 <div id="stage"><span id="mark" hidden></span><img id="view" alt="Current frame"></div><small id="tip"></small>
 <div class="row"><div><button id="prev" aria-label="Previous frame">←</button> <input type="number" min="1" id="num" aria-label="Go to frame"> <button id="next" aria-label="Next frame">→</button></div><span id="position"></span><button id="pick" class="primary">+ Keep</button></div>
 <input type="range" min="1" id="range" aria-label="Browse frames"><div id="tray"></div>
-<small>Arrow keys to step · Space to keep or remove · Zoom affects preview only</small></div>
+<small>Ctrl+click (⌘+click on Mac) to keep or remove frames · Arrow keys to step · Space to toggle</small></div>
 <aside class="panel"><div class="row"><strong id="count">0 selected</strong><button id="clear">Clear</button></div><div id="chips"></div>
 <label for="nums">Add frame numbers</label><input id="nums" placeholder="e.g. 3, 6, 9–12"><button id="add">Add to selection</button>
 <hr>

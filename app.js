@@ -42,30 +42,51 @@ function invalidate(){
  if(output)URL.revokeObjectURL(output)
  $('report').textContent='';$('details').hidden=true;offsets.clear();output=null;$('png').disabled=true;$('tif').hidden=true
 }
-function show(n){
+function togglePick(i){
+ at=i
+ if(chosen.has(i))chosen.delete(i)
+ else chosen.add(i)
+ refresh(true)
+}
+function show(n,keepStrip=false){
  at=Math.min(Math.max(Math.round(n)||1,1),frames.length)
  $('range').value=$('num').value=at
  $('position').textContent='/ '+frames.length+('  ·  '+frames[at-1].time.toFixed(3)+' s')
  composite=false;position();$('view').src=frames[at-1].src;$('label').textContent='FRAME PREVIEW'
  $('pick').textContent=chosen.has(at)?'− Remove':'+ Keep'
  $('prev').disabled=at===1;$('next').disabled=at===frames.length
+ // Keep thumbnails under the pointer while selecting several non-adjacent frames.
+ if(keepStrip){
+  for(const button of $('tray').children)paintThumb(button,+button.dataset.frame)
+  return
+ }
  $('tray').replaceChildren()
  let start=Math.max(1,Math.min(at-6,frames.length-12))
  for(let i=start;i<=Math.min(start+12,frames.length);i++){
   let b=document.createElement('button'),im=new Image();im.src=frames[i-1].thumb
-  b.append(im,(chosen.has(i)?'✓ ':'')+i);b.onclick=()=>show(i)
-  b.className=(i===at?'on ':'')+(chosen.has(i)?'picked':'');$('tray').append(b)
+  b.append(im,document.createTextNode(''))
+  b.dataset.frame=i
+  b.title='Frame '+i+' · Ctrl / ⌘ + click to select or remove'
+  b.onclick=e=>{if(e.ctrlKey||e.metaKey)togglePick(i);else show(i)}
+  paintThumb(b,i);$('tray').append(b)
  }
  let t=$('tray');t.scrollLeft=t.querySelector('.on').offsetLeft-t.firstChild.offsetLeft-t.clientWidth/2+40
 }
-function refresh(){
+function paintThumb(b,i){
+ const picked=chosen.has(i)
+ b.lastChild.textContent=(picked?'✓ ':'')+i
+ b.className=(i===at?'on ':'')+(picked?'picked':'')
+ b.setAttribute('aria-label','Frame '+i)
+ b.setAttribute('aria-pressed',String(picked))
+}
+function refresh(keepStrip=false){
  invalidate();msg('');$('chips').replaceChildren()
  $('count').textContent=chosen.size+' selected'
  $('stack').disabled=chosen.size<2;$('zip').disabled=!chosen.size
  for(let i of sorted()){
   let b=document.createElement('button');b.textContent=i+' ×';if(marks.has(i)&&$('align').value==='manual')b.className='located';b.onclick=()=>{chosen.delete(i);marks.delete(i);refresh()};$('chips').append(b)
  }
- show(at)
+ show(at,keepStrip)
 }
 async function load(file,moon=false){
  marks.clear();focus=[.5,.5];$('align').value='auto';$('projection').value='dark';hint()
@@ -136,7 +157,7 @@ $('demo').onclick=()=>run(()=>load(null))
 $('moon').onclick=()=>run(()=>load(null,true))
 $('prev').onclick=()=>show(at-1);$('next').onclick=()=>show(at+1)
 $('range').oninput=$('num').onchange=e=>show(+e.target.value)
-$('pick').onclick=()=>{chosen.has(at)?chosen.delete(at):chosen.add(at);refresh()}
+$('pick').onclick=()=>togglePick(at)
 $('clear').onclick=()=>{chosen.clear();marks.clear();refresh()}
 $('add').onclick=()=>{
  let ids=[]
@@ -176,6 +197,7 @@ function position(){
 window.addEventListener('resize',position)
 $('zoom').onchange=position
 $('stage').onclick=e=>{
+ if(e.ctrlKey||e.metaKey){if(!composite)togglePick(at);return}
  const {rect,z,scale,x,y,fx,fy}=geometry()
  let u=((e.clientX-rect.left-x)/z+x-rect.width/2)/scale+w*fx
  let v=((e.clientY-rect.top-y)/z+y-rect.height/2)/scale+h*fy

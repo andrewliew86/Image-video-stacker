@@ -4,7 +4,7 @@
 
 Combine frames of birds, aircraft, the ISS or other objects crossing the Sun or Moon. Try the simulated Sun and Moon demos with intentional drift, or choose a short H.264 MP4 in a browser with WebCodecs support. Video processing stays on your device.
 
-1. Step with the arrow keys or slider. Press Space or Keep to select frames, or add numbers and ranges such as 3,9,15-18. Frame numbering starts at 1.
+1. Step with the arrow keys or slider. Ctrl+click a thumbnail or the single-frame preview to toggle that frame without losing earlier picks. On Mac use Command+click. You can also press Space or Keep to select frames, or add numbers and ranges such as 3,9,15-18. Frame numbering starts at 1.
 2. Select drift correction and the appearance of the transiting object.
 3. Stack at least two frames. Tap to focus the preview zoom. Save the full-size composite PNG. The ZIP contains original selected PNGs and a CSV with frame numbers, timestamps and, after stacking, applied translations.
 
